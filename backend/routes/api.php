@@ -1,8 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\DispositivoController;
-use App\Http\Controllers\Api\ImportacionController;
 use App\Http\Controllers\Api\MantenimientoController;
 use App\Http\Controllers\Api\SyncController;
 use Illuminate\Support\Facades\Route;
@@ -35,33 +33,17 @@ Route::middleware('token')->group(function () {
 
     /* ---------- Sincronizacion IndexedDB <-> PostgreSQL ---------- */
     Route::prefix('sync')->group(function () {
-        Route::get('estado', [SyncController::class, 'estado']);
         Route::get('descargar', [SyncController::class, 'descargar']);
         Route::post('mantenimientos', [SyncController::class, 'mantenimientos']);
     });
 
-    /* ---------- Importacion masiva del seguimiento ---------- */
-    Route::prefix('importar')->group(function () {
-        Route::get('plantilla', [ImportacionController::class, 'plantilla']);
-        Route::post('excel', [ImportacionController::class, 'excel']);
-    });
-
-    /* ---------- Consecutivo de reportes ----------
-    | Van antes del apiResource para que "siguiente" no se confunda
-    | con un {id}.
-    */
+    /* ---------- Consecutivo de reportes ---------- */
     Route::prefix('reportes')->group(function () {
         Route::get('siguiente', [MantenimientoController::class, 'siguienteReporte']);
         Route::get('previsualizar-insercion', [MantenimientoController::class, 'previsualizarInsercion']);
         Route::post('insertar', [MantenimientoController::class, 'insertarReporte']);
-        Route::post('compactar', [MantenimientoController::class, 'compactarReportes']);
     });
 
     /* ---------- Mantenimientos ---------- */
-    Route::get('mantenimientos/estadisticas', [MantenimientoController::class, 'estadisticas']);
-    Route::apiResource('mantenimientos', MantenimientoController::class);
-
-    /* ---------- Dispositivos ---------- */
-    Route::get('dispositivos/proximos', [DispositivoController::class, 'proximos']);
-    Route::apiResource('dispositivos', DispositivoController::class)->except(['destroy']);
+    Route::delete('mantenimientos/{id}', [MantenimientoController::class, 'destroy']);
 });

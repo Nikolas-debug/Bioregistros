@@ -1,0 +1,43 @@
+# Servidor Stonemills. Vive en /opt/stonemills junto a .env y bioregistros.env.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      BIOREGISTROS_DOMINIO: ${BIOREGISTROS_DOMINIO:?falta en .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta en .env}
+    # Solo desde el propio servidor: se llega por túnel SSH, nunca por internet.
+    ports: ["127.0.0.1:5432:5432"]
+    # Desde la 18 el volumen va aquí, no en /var/lib/postgresql/data.
+    volumes: ["pg_data:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 5s
+      retries: 20
+
+  bioregistros:
+    # Para volver a una versión: BIOREGISTROS_TAG=<commit> docker compose up -d bioregistros
+    image: ghcr.io/nikolas-debug/bioregistros:${BIOREGISTROS_TAG:-latest}
+    restart: unless-stopped
+    env_file: bioregistros.env
+    environment:
+      PORT: "8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
+      interval: 15s
+      start_period: 60s
+
+volumes:
+  caddy_data:
+  pg_data:

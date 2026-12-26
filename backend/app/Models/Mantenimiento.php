@@ -66,28 +66,4 @@ class Mantenimiento extends Model
             $this->otro       ? 'Otro'       : null,
         ]));
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Scopes                                                              */
-    /* ------------------------------------------------------------------ */
-
-    public function scopeAnio($query, ?int $anio)
-    {
-        return $anio ? $query->whereYear('fecha', $anio) : $query;
-    }
-
-    public function scopeMes($query, ?int $mes)
-    {
-        return $mes ? $query->whereMonth('fecha', $mes) : $query;
-    }
-
-    public function scopeClase($query, ?string $clase)
-    {
-        return match (mb_strtolower((string) $clase)) {
-            'preventivo' => $query->where('preventivo', true),
-            'correctivo' => $query->where('correctivo', true),
-            'otro'       => $query->where('otro', true),
-            default      => $query,
-        };
-    }
 }

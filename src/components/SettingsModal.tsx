@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Download, Upload, RotateCcw, LogOut, CheckCircle2, Settings } from 'lucide-react';
 import { Campo, Sheet } from './ui';
 import { UserProfile, DatabaseStats } from '../types';
+import { leerFirma } from '../utils/reportePdf';
 
 interface SettingsModalProps {
   user: UserProfile;
@@ -9,6 +10,7 @@ interface SettingsModalProps {
   isOnline: boolean;
   onClose: () => void;
   onUpdateUser: (user: Partial<UserProfile>) => void;
+  onGuardarFirma: (firma: string | null) => Promise<void>;
   onExportBackup: () => Promise<void>;
   onImportBackup: (file: File) => Promise<void>;
   onResetData: () => Promise<void>;
@@ -21,6 +23,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOnline,
   onClose,
   onUpdateUser,
+  onGuardarFirma,
   onExportBackup,
   onImportBackup,
   onResetData,
@@ -43,6 +46,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     });
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
+  };
+
+  const firmaInputRef = useRef<HTMLInputElement>(null);
+  const [guardandoFirma, setGuardandoFirma] = useState(false);
+  const [errorFirma, setErrorFirma] = useState('');
+
+  const guardarFirma = async (archivo: File | null) => {
+    setGuardandoFirma(true);
+    setErrorFirma('');
+    try {
+      await onGuardarFirma(archivo && (await leerFirma(archivo)));
+    } catch (e) {
+      console.error(e);
+      setErrorFirma('No se guardó la firma. Revise la conexión y que el archivo sea una imagen.');
+    } finally {
+      setGuardandoFirma(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -121,6 +141,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           Actualizar perfil
         </button>
       </form>
+
+      {/* Firma */}
+      <section className="mt-7 border-t border-slate-200 pt-6">
+        <h3 className="text-base font-medium text-slate-900">Firma para los reportes</h3>
+        <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+          Sale en el PDF de los mantenimientos a nombre de {user.name}. Use una imagen con fondo blanco, recortada.
+        </p>
+        {user.firma && (
+          <img src={user.firma} alt="Firma guardada" className="mt-3 h-28 w-full rounded-2xl border border-slate-200 bg-white object-contain p-2" />
+        )}
+        <input
+          type="file"
+          ref={firmaInputRef}
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const archivo = e.target.files?.[0];
+            e.target.value = '';
+            if (archivo) guardarFirma(archivo);
+          }}
+        />
+        <div className="mt-3 flex gap-2.5">
+          <button type="button" disabled={guardandoFirma} onClick={() => firmaInputRef.current?.click()} className="btn btn-ghost flex-1 px-3">
+            <Upload className="size-4" /> {guardandoFirma ? 'Guardando…' : user.firma ? 'Cambiar firma' : 'Subir firma'}
+          </button>
+          {user.firma && (
+            <button type="button" disabled={guardandoFirma} onClick={() => guardarFirma(null)} className="btn btn-ghost flex-1 px-3">
+              Quitar
+            </button>
+          )}
+        </div>
+        {errorFirma && <p role="alert" className="mt-2 text-[13px] text-rose-700">{errorFirma}</p>}
+      </section>
 
       {/* Borrado y cierre de sesión */}
       <section className="mt-7 space-y-3 border-t border-slate-200 pt-6">

@@ -106,6 +106,8 @@ export interface UserProfile {
   role: string;
   institution: string;
   avatarUrl: string;
+  /** JPEG como data URL; va en el PDF de los reportes de este técnico. */
+  firma?: string | null;
   isLoggedIn: boolean;
 }
 
@@ -170,6 +172,7 @@ export function grupoEstado(estado?: string): GrupoEstado {
 
   if (!v) return 'sin-dato';
   if (v.includes('repuesto') || v.includes('espera')) return 'espera';
+  if (/\bno (es |esta )?(funciona|operativ)/.test(v)) return 'fuera';
   if (v.includes('fuera') || v.includes('baja') || v.includes('dan')) return 'fuera';
   if (v.includes('funcional') || v.includes('operativ') || v.includes('calibrad')) return 'funcional';
 

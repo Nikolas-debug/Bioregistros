@@ -1,0 +1,3 @@
+{$BIOREGISTROS_DOMINIO} {
+	reverse_proxy bioregistros:8080
+}

@@ -1,0 +1,46 @@
+# Construye la imagen en GitHub y la enciende en el servidor Stonemills.
+# Por ahora solo a mano (Actions → deploy → Run workflow). Terminada la
+# migración, agregar debajo de "on:"   push: { branches: [main] }
+name: deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency: deploy-bioregistros
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/nikolas-debug/bioregistros:latest
+            ghcr.io/nikolas-debug/bioregistros:${{ github.sha }}
+      - name: Encender en el servidor
+        env:
+          HOST: ${{ secrets.DROPLET_HOST }}
+          LLAVE: ${{ secrets.DROPLET_SSH_KEY }}
+          CONOCIDOS: ${{ secrets.DROPLET_KNOWN_HOSTS }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install -d -m 700 ~/.ssh
+          echo "$CONOCIDOS" > ~/.ssh/known_hosts
+          (umask 077; echo "$LLAVE" > ~/.ssh/deploy)
+          # El token solo sirve mientras corre este trabajo: el servidor no guarda credenciales.
+          echo "$TOKEN" | ssh -i ~/.ssh/deploy "deploy@$HOST" '
+            set -e
+            cd /opt/stonemills
+            docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose pull bioregistros
+            docker compose up -d --wait bioregistros caddy
+            docker logout ghcr.io
+            docker image prune -af --filter until=336h'

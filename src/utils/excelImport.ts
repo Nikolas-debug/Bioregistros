@@ -28,7 +28,6 @@ import { nuevoUuid } from '../db/indexedDB';
 
 /* ------------------------------------------------------------------ */
 /*  Mapa de encabezados                                                */
-/*  Debe coincidir con ImportacionController::COLUMNAS del backend.     */
 /* ------------------------------------------------------------------ */
 
 type Campo =

@@ -172,18 +172,6 @@ export interface RespuestaDescarga {
   total?: number;
 }
 
-export interface RespuestaImportacion {
-  simulacion: boolean;
-  columnas_detectadas: string[];
-  columnas_ignoradas: string[];
-  filas_procesadas: number;
-  importados: number;
-  reportes: number[];
-  errores: { fila: number; equipo: string; errores: string[] }[];
-  vista_previa: any[];
-  mensaje: string;
-}
-
 /** Estado del consecutivo de reportes en el servidor. */
 export interface EstadoReportes {
   siguiente: number;
@@ -201,6 +189,7 @@ export interface PerfilUsuario {
   role: string;
   institution: string;
   avatarUrl: string;
+  firma?: string | null;
   isLoggedIn: boolean;
 }
 
@@ -263,6 +252,7 @@ export const api = {
     name?: string;
     cargo?: string;
     institucion?: string;
+    firma?: string | null;
   }): Promise<{ usuario: PerfilUsuario }> {
     return request('/auth/perfil', { method: 'PUT', body: JSON.stringify(datos) });
   },
@@ -312,11 +302,6 @@ export const api = {
     );
   },
 
-  /** Estadísticas del servidor, para comparar con lo que hay en el celular. */
-  estadoServidor(): Promise<any> {
-    return request('/sync/estado');
-  },
-
   /**
    * Trae del servidor los registros modificados desde una fecha.
    *
@@ -338,24 +323,6 @@ export const api = {
       {},
       60000, // el primer barrido de un dispositivo nuevo puede traer miles
     );
-  },
-
-  /** Sube un Excel al servidor. Con simular=true solo valida. */
-  importarExcel(archivo: File, simular = false): Promise<RespuestaImportacion> {
-    const datos = new FormData();
-    datos.append('archivo', archivo);
-    if (simular) datos.append('simular', '1');
-
-    return request<RespuestaImportacion>(
-      '/importar/excel',
-      { method: 'POST', body: datos },
-      120000, // los archivos grandes tardan
-    );
-  },
-
-  /** URL de descarga de la plantilla de registro masivo. */
-  urlPlantilla(): string {
-    return `${API_URL}/importar/plantilla`;
   },
 
   /** Que numero de reporte le tocaria a un registro nuevo. */
@@ -383,14 +350,6 @@ export const api = {
     });
   },
 
-  /** Cierra los huecos de la numeracion. Con simular=true no escribe nada. */
-  compactarReportes(desde = 1, simular = true): Promise<any> {
-    return request('/reportes/compactar', {
-      method: 'POST',
-      body: JSON.stringify({ desde, simular }),
-    });
-  },
-
   /**
    * Borra un mantenimiento del servidor.
    *
@@ -403,20 +362,5 @@ export const api = {
       `/mantenimientos/${idServidor}${cerrarHueco ? '?cerrar_hueco=1' : ''}`,
       { method: 'DELETE' },
     );
-  },
-
-  listarMantenimientos(params: Record<string, any> = {}): Promise<any> {
-    const q = new URLSearchParams(
-      Object.entries(params).filter(([, v]) => v !== undefined && v !== '') as any,
-    ).toString();
-    return request(`/mantenimientos${q ? `?${q}` : ''}`);
-  },
-
-  estadisticas(anio?: number): Promise<any> {
-    return request(`/mantenimientos/estadisticas${anio ? `?anio=${anio}` : ''}`);
-  },
-
-  equiposProximos(): Promise<any> {
-    return request('/dispositivos/proximos');
   },
 };

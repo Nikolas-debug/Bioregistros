@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Download, Trash2, Pencil } from 'lucide-react';
+import { Download, FileText, Trash2, Pencil } from 'lucide-react';
 import { EstadoBadge, Sheet } from './ui';
-import { MaintenanceRecord, etiquetaClases, etiquetaReporte, fechaCorta } from '../types';
+import { ReportePdfModal } from './ReportePdfModal';
+import { MaintenanceRecord, UserProfile, etiquetaClases, etiquetaReporte, fechaCorta } from '../types';
 import { exportSingleRecordToExcel } from '../utils/excelExport';
 
 interface RecordDetailModalProps {
   record: MaintenanceRecord;
+  user: UserProfile;
   onClose: () => void;
   onEdit: (record: MaintenanceRecord) => void;
   onDelete: (id: string) => Promise<void>;
@@ -14,6 +16,7 @@ interface RecordDetailModalProps {
 
 export const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
   record,
+  user,
   onClose,
   onEdit,
   onDelete,
@@ -21,6 +24,7 @@ export const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [verPdf, setVerPdf] = useState(false);
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -51,6 +55,14 @@ export const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
     </div>
   );
 
+  // Solo firma quien hizo el mantenimiento, no quien descarga el PDF.
+  // shortcut: se compara por nombre porque el registro no guarda el id del
+  // usuario; cambiar a id cuando haya más de un técnico.
+  const normal = (s?: string) => (s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const firma = normal(record.technicianName) === normal(user.name) ? user.firma : null;
+
+  if (verPdf) return <ReportePdfModal record={record} firma={firma} onClose={() => setVerPdf(false)} />;
+
   return (
     <Sheet
       titulo={record.equipment}
@@ -63,11 +75,14 @@ export const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
       onClose={onClose}
       pie={
         <>
-          <button type="button" onClick={() => onEdit(record)} className="btn btn-ghost flex-1">
+          <button type="button" onClick={() => onEdit(record)} className="btn btn-ghost flex-1 px-4">
             <Pencil className="size-4" /> Editar
           </button>
-          <button type="button" onClick={() => exportSingleRecordToExcel(record)} className="btn btn-ink flex-1">
-            <Download className="size-4" /> Exportar Excel
+          <button type="button" onClick={() => exportSingleRecordToExcel(record)} className="btn btn-ghost flex-1 px-4">
+            <Download className="size-4" /> Excel
+          </button>
+          <button type="button" onClick={() => setVerPdf(true)} className="btn btn-ink flex-1 px-4">
+            <FileText className="size-4" /> PDF
           </button>
         </>
       }

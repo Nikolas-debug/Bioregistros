@@ -371,6 +371,17 @@ export default function App() {
     });
   };
 
+  // La firma espera al servidor: guardada solo aqui, el siguiente refresco
+  // del perfil la borraria sin avisar.
+  const handleGuardarFirma = async (firma: string | null) => {
+    const { usuario } = await api.actualizarPerfil({ firma });
+    setUser((prev) => {
+      const nuevo = { ...prev, firma: usuario.firma };
+      dbManager.guardarPreferencia('perfilUsuario', nuevo).catch(() => {});
+      return nuevo;
+    });
+  };
+
   /**
    * Cerrar sesion.
    *
@@ -497,6 +508,7 @@ export default function App() {
       {selectedRecord && (
         <RecordDetailModal
           record={selectedRecord}
+          user={user}
           onClose={() => setSelectedRecord(null)}
           onEdit={(rec) => {
             setSelectedRecord(null);
@@ -532,6 +544,7 @@ export default function App() {
           isOnline={isOnline}
           onClose={() => setShowSettingsModal(false)}
           onUpdateUser={handleUpdateUser}
+          onGuardarFirma={handleGuardarFirma}
           onExportBackup={handleExportBackup}
           onImportBackup={handleImportBackup}
           onResetData={handleResetData}

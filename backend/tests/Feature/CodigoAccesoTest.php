@@ -81,4 +81,18 @@ class CodigoAccesoTest extends TestCase
         $this->assertNotSame($this->ultimoCodigo(), DB::table('codigos_acceso')->value('codigo_hash'));
         $this->assertSame(64, strlen(DB::table('codigos_acceso')->value('codigo_hash')));
     }
+
+    public function test_el_codigo_solo_vuelve_en_la_respuesta_en_local(): void
+    {
+        User::factory()->create(['email' => 'luis@ejemplo.com']);
+
+        $this->postJson('/api/auth/codigo', ['email' => 'luis@ejemplo.com'])->assertOk()->assertJsonMissingPath('codigo');
+        $enviado = $this->ultimoCodigo();
+
+        $this->app['env'] = 'local';
+        $codigo = $this->postJson('/api/auth/codigo', ['email' => 'luis@ejemplo.com'])->assertOk()->json('codigo');
+        $this->assertSame($enviado, $this->ultimoCodigo(), 'en local no debe salir correo');
+
+        $this->postJson('/api/auth/codigo/verificar', ['email' => 'luis@ejemplo.com', 'codigo' => $codigo])->assertOk();
+    }
 }

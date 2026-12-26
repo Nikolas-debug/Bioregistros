@@ -18,6 +18,7 @@ class User extends Authenticatable
         'password',
         'cargo',
         'institucion',
+        'firma',
         'activo',
     ];
 
@@ -103,6 +104,7 @@ class User extends Authenticatable
             'role'        => $this->cargo ?? 'Técnico Biomédico',
             'institution' => $this->institucion ?? '',
             'avatarUrl'   => '',
+            'firma'       => $this->firma,
             'isLoggedIn'  => true,
         ];
     }

@@ -25,7 +25,7 @@
  *   Lo demás          Se sirve del caché y se refresca por detrás.
  */
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `biomedica-${VERSION}`;
 
 // El mínimo para que la aplicación abra sin conexión. Los archivos de
@@ -39,6 +39,7 @@ const BASE = [
   '/icon-512.png',
   '/apple-touch-icon.png',
   '/fonts/montserrat-latin.woff2',
+  '/reporte-tecnico.webp',
 ];
 
 self.addEventListener('install', (event) => {

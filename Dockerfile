@@ -38,12 +38,9 @@ COPY backend/composer.json backend/composer.lock ./
 # --no-scripts porque artisan todavía no está aquí; el autoload se genera
 # en la etapa final, cuando ya está el código completo.
 #
-# --ignore-platform-reqs porque la imagen composer:2 es minimalista y no
-# trae la extensión gd (la exige phpoffice/phpspreadsheet). Composer solo
-# está descargando paquetes aquí, no ejecutando código PHP que la use; la
-# extensión sí queda instalada en la etapa 3, que es la que de verdad
-# corre la aplicación. Sin esta bandera, "Verifying lock file contents
-# can be installed on current platform" falla el build entero.
+# --ignore-platform-reqs porque la imagen composer:2 trae su propia versión
+# de PHP, distinta a la de la etapa 3, que es la que de verdad corre la
+# aplicación. Aquí Composer solo descarga paquetes.
 RUN composer install \
     --no-dev \
     --no-scripts \
@@ -59,10 +56,8 @@ RUN composer install \
 FROM dunglas/frankenphp:1-php8.3
 
 # pdo_pgsql y pgsql para PostgreSQL.
-# zip y gd los exige PhpSpreadsheet (un .xlsx es un zip por dentro).
 RUN install-php-extensions \
     pdo_pgsql pgsql \
-    zip gd \
     intl opcache
 
 WORKDIR /app

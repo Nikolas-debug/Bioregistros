@@ -149,6 +149,12 @@ class AuthController extends Controller
                 ]);
             });
 
+            // Solo en desarrollo: el codigo vuelve en la respuesta, sin correo.
+            // En produccion esto dejaria entrar a cualquiera que sepa el correo.
+            if (app()->environment('local')) {
+                return response()->json(['mensaje' => "Código (solo en local): {$codigo}", 'codigo' => $codigo]);
+            }
+
             try {
                 Mail::raw(
                     "Su código de acceso a Gestión Biomédica es:\n\n    {$codigo}\n\n"
@@ -246,13 +252,20 @@ class AuthController extends Controller
         ]);
     }
 
-    /** PUT /api/auth/perfil — el usuario corrige su propio nombre o cargo. */
+    /** PUT /api/auth/perfil — el usuario corrige su propio nombre, cargo o firma. */
     public function actualizarPerfil(Request $request): JsonResponse
     {
         $datos = $request->validate([
             'name'        => ['sometimes', 'string', 'max:180'],
             'cargo'       => ['sometimes', 'nullable', 'string', 'max:120'],
             'institucion' => ['sometimes', 'nullable', 'string', 'max:180'],
+            'firma'       => ['sometimes', 'nullable', 'string', 'max:300000', function ($campo, $valor, $falla) {
+                $prefijo = 'data:image/jpeg;base64,';
+                $bytes = str_starts_with($valor, $prefijo) ? base64_decode(substr($valor, strlen($prefijo)), true) : false;
+                if (! $bytes || (@getimagesizefromstring($bytes)['mime'] ?? '') !== 'image/jpeg') {
+                    $falla('La firma debe ser una imagen JPEG.');
+                }
+            }],
         ]);
 
         $usuario = $request->user();

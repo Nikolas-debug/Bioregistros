@@ -38,19 +38,6 @@ class Dispositivo extends Model
         return $this->hasMany(Mantenimiento::class);
     }
 
-    /** Fecha estimada del proximo mantenimiento preventivo. */
-    public function getProximoMantenimientoAttribute(): ?string
-    {
-        if (! $this->ultimo_mantenimiento) {
-            return null;
-        }
-
-        return $this->ultimo_mantenimiento
-            ->copy()
-            ->addMonths($this->frecuencia_meses ?: 6)
-            ->format('Y-m-d');
-    }
-
     /**
      * Busca el equipo por serie y, si no la tiene, por codigo de
      * inventario. En el seguimiento real 26 de 149 filas vienen sin serie,

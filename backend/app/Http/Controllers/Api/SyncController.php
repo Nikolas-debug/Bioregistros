@@ -118,19 +118,6 @@ class SyncController extends Controller
         ], count($rechazados) > 0 ? 207 : 200);   // 207 = exito parcial
     }
 
-    /** GET /api/sync/estado */
-    public function estado(): JsonResponse
-    {
-        return response()->json([
-            'total_mantenimientos' => Mantenimiento::count(),
-            'ultimo_reporte'       => Mantenimiento::max('numero_reporte'),
-            'ultimo_sincronizado'  => Mantenimiento::max('sincronizado_en'),
-            'preventivos'          => Mantenimiento::where('preventivo', true)->count(),
-            'correctivos'          => Mantenimiento::where('correctivo', true)->count(),
-            'otros'                => Mantenimiento::where('otro', true)->count(),
-        ]);
-    }
-
     /**
      * GET /api/sync/descargar?desde=2026-05-01T12:00:00Z&limite=1000
      *
