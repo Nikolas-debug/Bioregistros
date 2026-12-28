@@ -1,4 +1,4 @@
-# Servidor Stonemills. Vive en /opt/stonemills junto a .env y bioregistros.env.
+# Servidor Stonemills. Vive en /opt/stonemills junto a .env, bioregistros.env y cargo.env.
 services:
   caddy:
     image: caddy:2
@@ -6,6 +6,7 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       BIOREGISTROS_DOMINIO: ${BIOREGISTROS_DOMINIO:?falta en .env}
+      CARGO_DOMINIO: ${CARGO_DOMINIO:?falta en .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -29,6 +30,20 @@ services:
     image: ghcr.io/nikolas-debug/bioregistros:${BIOREGISTROS_TAG:-latest}
     restart: unless-stopped
     env_file: bioregistros.env
+    environment:
+      PORT: "8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
+      interval: 15s
+      start_period: 60s
+
+  cargo:
+    # Para volver a una versión: CARGO_TAG=<commit> docker compose up -d cargo
+    image: ghcr.io/nikolas-debug/cargo:${CARGO_TAG:-latest}
+    restart: unless-stopped
+    env_file: cargo.env
     environment:
       PORT: "8080"
     depends_on:

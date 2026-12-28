@@ -1,3 +1,7 @@
 {$BIOREGISTROS_DOMINIO} {
 	reverse_proxy bioregistros:8080
 }
+
+{$CARGO_DOMINIO} {
+	reverse_proxy cargo:8080
+}
