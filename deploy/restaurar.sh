@@ -1,8 +1,3 @@
-#!/bin/bash
-# REEMPLAZA la base del servidor por la copia que llega por la entrada:
-#   ssh deploy@IP /opt/stonemills/restaurar.sh < railway.dump
-# Si ya había base, antes guarda una copia en backups/. Deja la aplicación
-# detenida: se enciende después de comparar los conteos.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,7 +6,8 @@ pg() { docker compose exec -T postgres "$@"; }
 entrada=$(mktemp backups/entrada.XXXXXX)
 trap 'rm -f "$entrada"' EXIT
 cat > "$entrada"
-pg pg_restore --list < "$entrada" | grep -q 'TABLE DATA public mantenimientos' ||
+# Sin grep -q: corta la tubería al primer acierto y pipefail lo toma como error.
+pg pg_restore --list < "$entrada" | grep 'TABLE DATA public mantenimientos' > /dev/null ||
   { echo "La copia no trae la tabla mantenimientos. No se tocó nada." >&2; exit 1; }
 
 clave=$(sed -n 's/^DB_PASSWORD=//p' bioregistros.env)
